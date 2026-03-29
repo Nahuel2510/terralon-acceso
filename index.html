@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terralon · Control de Acceso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ===== TERRALON PALETTE — Dark-first, rojo corporativo ===== */
+:root {
+  --font-body: 'Inter', sans-serif;
+  --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --text-sm: clamp(0.8rem, 0.75rem + 0.3vw, 0.9rem);
+  --text-base: clamp(0.875rem, 0.82rem + 0.3vw, 1rem);
+  --text-lg: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+  --text-xl: clamp(1.25rem, 1.1rem + 0.75vw, 1.75rem);
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem;
+  --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-xl: 12px; --radius-full: 9999px;
+  --transition: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="dark"] {
+  --bg: #0f0e0d;
+  --surface: #1a1917;
+  --surface-2: #211f1d;
+  --surface-3: #2a2826;
+  --surface-hover: #302e2b;
+  --border: rgba(255,255,255,0.07);
+  --border-strong: rgba(255,255,255,0.13);
+  --text: #e8e6e3;
+  --text-muted: #8a8784;
+  --text-faint: #5a5856;
+  --accent: #c0392b;
+  --accent-hover: #a93226;
+  --accent-light: rgba(192,57,43,0.15);
+  --accent-border: rgba(192,57,43,0.35);
+  --green: #27ae60; --green-bg: rgba(39,174,96,0.12);
+  --orange: #e67e22; --orange-bg: rgba(230,126,34,0.12);
+  --blue: #2980b9; --blue-bg: rgba(41,128,185,0.12);
+  --yellow: #f39c12; --yellow-bg: rgba(243,156,18,0.12);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.6);
+  --sidebar-w: 220px;
+}
+
+[data-theme="light"] {
+  --bg: #f0ede8;
+  --surface: #f7f5f2;
+  --surface-2: #ffffff;
+  --surface-3: #ede9e4;
+  --surface-hover: #e8e4df;
+  --border: rgba(0,0,0,0.08);
+  --border-strong: rgba(0,0,0,0.14);
+  --text: #1a1917;
+  --text-muted: #6b6866;
+  --text-faint: #a0a0a0;
+  --accent: #c0392b;
+  --accent-hover: #a93226;
+  --accent-light: rgba(192,57,43,0.1);
+  --accent-border: rgba(192,57,43,0.3);
+  --green: #1e8449; --green-bg: rgba(30,132,73,0.1);
+  --orange: #ca6f1e; --orange-bg: rgba(202,111,30,0.1);
+  --blue: #1a6fa8; --blue-bg: rgba(26,111,168,0.1);
+  --yellow: #d68910; --yellow-bg: rgba(214,137,16,0.1);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.1);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.15);
+  --sidebar-w: 220px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); font-size: var(--text-base); line-height: 1.5; min-height: 100dvh; display: flex; }
+input, select, textarea, button { font: inherit; }
+button { cursor: pointer; border: none; background: none; color: inherit; }
+
+/* ===== LAYOUT ===== */
+#sidebar {
+  width: var(--sidebar-w); min-height: 100dvh; background: var(--surface);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; z-index: 100; transition: transform var(--transition);
+}
+#main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100dvh; }
+#topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: var(--space-3) var(--space-6); display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 50;
+  height: 52px;
+}
+#content { padding: var(--space-6); flex: 1; }
+
+/* ===== SIDEBAR ===== */
+.sidebar-logo {
+  padding: var(--space-4) var(--space-5); display: flex; align-items: center; gap: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.logo-icon {
+  width: 32px; height: 32px; background: var(--accent); border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.logo-icon svg { color: #fff; }
+.logo-text { line-height: 1.1; }
+.logo-text strong { font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.03em; display: block; }
+.logo-text span { font-size: var(--text-xs); color: var(--text-muted); }
+
+.nav-section { padding: var(--space-4) var(--space-3); flex: 1; }
+.nav-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); padding: 0 var(--space-2) var(--space-2); }
+.nav-item {
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); color: var(--text-muted); font-size: var(--text-sm);
+  font-weight: 500; cursor: pointer; transition: all var(--transition); margin-bottom: 2px;
+  text-decoration: none; border: 1px solid transparent;
+}
+.nav-item:hover { background: var(--surface-hover); color: var(--text); }
+.nav-item.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent-border); }
+.nav-item svg { flex-shrink: 0; }
+
+.sidebar-footer { padding: var(--space-4) var(--space-3); border-top: 1px solid var(--border); }
+.sidebar-clock { font-size: var(--text-xs); color: var(--text-muted); padding: var(--space-2) var(--space-3); }
+
+/* ===== TOPBAR ===== */
+.topbar-title { font-size: var(--text-base); font-weight: 600; }
+.topbar-actions { display: flex; align-items: center; gap: var(--space-3); }
+.btn-icon {
+  width: 34px; height: 34px; border-radius: var(--radius-md); display: flex;
+  align-items: center; justify-content: center; color: var(--text-muted);
+  background: var(--surface-2); border: 1px solid var(--border);
+  transition: all var(--transition);
+}
+.btn-icon:hover { color: var(--text); border-color: var(--border-strong); }
+
+/* ===== BUTTONS ===== */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 600; transition: all var(--transition); border: 1px solid transparent; }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
+.btn-secondary:hover { background: var(--surface-hover); }
+.btn-ghost { color: var(--text-muted); }
+.btn-ghost:hover { color: var(--text); background: var(--surface-hover); }
+.btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-success:hover { filter: brightness(0.9); }
+.btn-lg { padding: var(--space-3) var(--space-6); font-size: var(--text-base); }
+.btn-sm { padding: var(--space-1) var(--space-3); font-size: var(--text-xs); }
+
+/* ===== CARDS ===== */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-5); box-shadow: var(--shadow-sm); }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
+.card-title { font-size: var(--text-sm); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ===== KPI CARDS ===== */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); }
+.kpi-label { font-size: var(--text-xs); color: var(--text-muted); font-weight: 500; margin-bottom: var(--space-2); }
+.kpi-value { font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.kpi-sub { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-1); }
+.kpi-accent { border-top: 2px solid var(--accent); }
+.kpi-green { border-top: 2px solid var(--green); }
+.kpi-blue { border-top: 2px solid var(--blue); }
+.kpi-orange { border-top: 2px solid var(--orange); }
+
+/* ===== BADGES ===== */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-red { background: var(--accent-light); color: var(--accent); }
+.badge-orange { background: var(--orange-bg); color: var(--orange); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-gray { background: var(--surface-3); color: var(--text-muted); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* ===== TABLES ===== */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); padding: var(--space-3) var(--space-4); text-align: left; border-bottom: 1px solid var(--border); }
+td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); font-size: var(--text-sm); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface-hover); }
+
+/* ===== FORMS ===== */
+.form-group { display: flex; flex-direction: column; gap: var(--space-1); }
+.form-label { font-size: var(--text-xs); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.form-input, .form-select, .form-textarea {
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3); color: var(--text); font-size: var(--text-sm);
+  transition: border-color var(--transition), box-shadow var(--transition);
+  width: 100%;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light);
+}
+.form-input:read-only, .form-input.locked {
+  background: var(--surface-3); color: var(--text-muted); cursor: not-allowed;
+  border-color: var(--border);
+}
+.form-input.locked { background: rgba(39,174,96,0.06); color: var(--green); border-color: rgba(39,174,96,0.2); }
+.form-grid { display: grid; gap: var(--space-4); }
+.form-grid-2 { grid-template-columns: 1fr 1fr; }
+.form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: var(--space-4);
+  opacity: 0; pointer-events: none; transition: opacity var(--transition);
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-xl);
+  width: 100%; max-width: 560px; max-height: 90dvh; overflow-y: auto;
+  box-shadow: var(--shadow-lg); transform: translateY(12px); transition: transform var(--transition);
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header { padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-size: var(--text-lg); font-weight: 700; }
+.modal-body { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); }
+.modal-footer { padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); display: flex; gap: var(--space-3); justify-content: flex-end; }
+
+/* ===== TOAST ===== */
+#toast-container { position: fixed; bottom: var(--space-6); right: var(--space-6); z-index: 300; display: flex; flex-direction: column; gap: var(--space-2); }
+.toast {
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-5); font-size: var(--text-sm); font-weight: 500;
+  box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: var(--space-3);
+  animation: slideIn 0.2s ease; min-width: 260px;
+}
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error { border-left: 3px solid var(--accent); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { to { opacity: 0; transform: translateX(100%); } }
+
+/* ===== SECTION HEADERS ===== */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-5); }
+.section-title { font-size: var(--text-lg); font-weight: 700; }
+.section-subtitle { font-size: var(--text-sm); color: var(--text-muted); }
+.page-title { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--space-1); }
+.page-sub { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-6); }
+
+/* ===== STATUS GRID (Dashboard) ===== */
+.status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+.status-place { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); overflow: hidden; }
+.status-place-header { padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.status-place-name { font-size: var(--text-sm); font-weight: 700; display: flex; align-items: center; gap: var(--space-2); }
+.status-place-body { padding: var(--space-2); }
+.vehicle-row { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+.vehicle-row:hover { background: var(--surface-hover); }
+.vehicle-pat { font-weight: 700; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.vehicle-info { font-size: var(--text-xs); color: var(--text-muted); }
+.vehicle-time { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.place-empty { padding: var(--space-4); text-align: center; color: var(--text-faint); font-size: var(--text-xs); }
+
+/* ===== EGRESO LISTA ===== */
+.egreso-section-label { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: var(--space-2) var(--space-4); color: var(--text-faint); background: var(--surface-2); border-radius: var(--radius-sm); margin-bottom: var(--space-2); }
+.egreso-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-2); transition: all var(--transition); }
+.egreso-item:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.egreso-item.flota { border-left: 3px solid var(--blue); }
+.egreso-item.visita { border-left: 3px solid var(--orange); }
+.egreso-main { flex: 1; }
+.egreso-pat { font-weight: 700; font-variant-numeric: tabular-nums; }
+.egreso-meta { font-size: var(--text-xs); color: var(--text-muted); margin-top: 2px; }
+.egreso-time { text-align: right; min-width: 90px; }
+.egreso-elapsed { font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.egreso-since { font-size: var(--text-xs); color: var(--text-muted); }
+
+/* ===== CONTROL PRODUCTIVIDAD ===== */
+.filter-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-5); margin-bottom: var(--space-5); }
+.filter-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; }
+.filter-group { display: flex; flex-direction: column; gap: var(--space-1); min-width: 160px; flex: 1; }
+.filter-label { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-5); }
+.chart-title { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-4); }
+.stats-table-wrap { margin-top: var(--space-5); }
+.inline-stat { display: flex; justify-content: space-between; align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.inline-stat:last-child { border-bottom: none; }
+.inline-stat-label { font-size: var(--text-sm); color: var(--text-muted); }
+.inline-stat-val { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ===== TABS ===== */
+.tabs { display: flex; gap: 2px; background: var(--surface-3); border-radius: var(--radius-lg); padding: 3px; margin-bottom: var(--space-5); width: fit-content; }
+.tab { padding: var(--space-2) var(--space-4); border-radius: calc(var(--radius-lg) - 2px); font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); transition: all var(--transition); cursor: pointer; }
+.tab.active { background: var(--surface-2); color: var(--text); box-shadow: var(--shadow-sm); font-weight: 600; }
+.tab:hover:not(.active) { color: var(--text); background: var(--surface-hover); }
+
+/* ===== CONFIG ===== */
+.config-tabs { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-5); }
+.config-tab { padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all var(--transition); background: var(--surface); border: 1px solid var(--border); }
+.config-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.config-tab:hover:not(.active) { border-color: var(--border-strong); color: var(--text); }
+.config-panel { display: none; }
+.config-panel.active { display: block; }
+.list-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: var(--space-2); }
+.list-item-main { flex: 1; }
+.list-item-title { font-size: var(--text-sm); font-weight: 600; }
+.list-item-sub { font-size: var(--text-xs); color: var(--text-muted); }
+.list-actions { display: flex; gap: var(--space-2); }
+
+/* ===== DIVIDER ===== */
+.divider { border: none; border-top: 1px solid var(--border); margin: var(--space-5) 0; }
+
+/* ===== MOBILE ===== */
+#menu-toggle { display: none; }
+@media (max-width: 768px) {
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+  #main { margin-left: 0; }
+  #menu-toggle { display: flex; }
+  .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+  .charts-grid { grid-template-columns: 1fr; }
+  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; display: none; }
+  #overlay.open { display: block; }
+}
+
+/* ===== VIEWS ===== */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ===== EGRESO MODAL WIDE ===== */
+.modal.modal-wide { max-width: 720px; }
+</style>
+</head>
+<body>
+<!-- Mobile overlay -->
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <strong>TERRALON</strong>
+      <span>Control de Acceso</span>
+    </div>
+  </div>
+  <nav class="nav-section">
+    <div class="nav-label">Principal</div>
+    <a class="nav-item active" onclick="showView('dashboard')" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-item" onclick="showView('ingreso')" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+      Ingreso
+    </a>
+    <a class="nav-item" onclick="showView('egreso')" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      Egreso
+    </a>
+    <div class="nav-label" style="margin-top:var(--space-3)">Análisis</div>
+    <a class="nav-item" onclick="showView('productividad')" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Control Productividad
+    </a>
+    <div class="nav-label" style="margin-top:var(--space-3)">Sistema</div>
+    <a class="nav-item" onclick="showView('configuracion')" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M20 12h2M2 12h2M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41"/></svg>
+      Configuración
+    </a>
+    <a class="nav-item" onclick="showView('ayuda')" href="#">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+      Ayuda
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-clock" id="sidebar-clock"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <div style="display:flex;align-items:center;gap:var(--space-3)">
+      <button id="menu-toggle" class="btn-icon" aria-label="Menu" onclick="toggleSidebar()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="topbar-clock" style="font-size:var(--text-xs);color:var(--text-muted);font-variant-numeric:tabular-nums;"></span>
+      <button class="btn-icon" aria-label="Modo" data-theme-toggle>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <main id="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="view-dashboard" class="view active">
+      <div class="section-header">
+        <div>
+          <div class="page-title">Dashboard de Acceso</div>
+          <div class="page-sub" id="dash-sub">Cargando estado...</div>
+        </div>
+        <div style="display:flex;gap:var(--space-3)">
+          <button class="btn btn-primary btn-lg" onclick="showView('ingreso')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+            Ingreso
+          </button>
+          <button class="btn btn-secondary btn-lg" onclick="showView('egreso')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+            Egreso
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-accent"><div class="kpi-label">Dentro ahora</div><div class="kpi-value" id="kpi-dentro">0</div><div class="kpi-sub">vehículos en planta</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-label">Ingresos hoy</div><div class="kpi-value" id="kpi-ingresos">0</div><div class="kpi-sub">desde las 00:00</div></div>
+        <div class="kpi-card kpi-blue"><div class="kpi-label">Egresos hoy</div><div class="kpi-value" id="kpi-egresos">0</div><div class="kpi-sub">desde las 00:00</div></div>
+        <div class="kpi-card kpi-orange"><div class="kpi-label">Prom. permanencia</div><div class="kpi-value" id="kpi-prom">—</div><div class="kpi-sub">min promedio hoy</div></div>
+      </div>
+
+      <div class="section-header" style="margin-bottom:var(--space-3)">
+        <div class="section-title">Estado por Lugar — Tiempo Real</div>
+      </div>
+      <div class="status-grid" id="status-grid"></div>
+
+      <!-- Fuera de la empresa -->
+      <div class="section-header" style="margin-top:var(--space-6);margin-bottom:var(--space-3)">
+        <div class="section-title">Flota fuera de la empresa</div>
+        <span class="badge badge-gray" id="fuera-badge">0 vehículos</span>
+      </div>
+      <div class="card" id="fuera-lista">
+        <div class="place-empty">No hay vehículos de flota fuera en este momento</div>
+      </div>
+
+      <div class="section-header" style="margin-top:var(--space-6);margin-bottom:var(--space-3)">
+        <div class="section-title">Historial de Movimientos</div>
+        <button class="btn btn-ghost btn-sm" onclick="filtrarHistorial()">Filtrar</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tipo</th><th>Patente</th><th>Conductor</th><th>Empresa</th><th>Lugar</th><th>Fecha / Hora</th><th>Guardia</th></tr></thead>
+            <tbody id="historial-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== INGRESO ===== -->
+    <div id="view-ingreso" class="view">
+      <div class="page-title">Registro de Ingreso</div>
+      <div class="page-sub">Completá el formulario para registrar el ingreso al predio</div>
+
+      <div class="card" style="max-width:680px">
+        <div class="form-grid" style="gap:var(--space-5)">
+
+          <div class="form-group">
+            <label class="form-label">Guardia que registra *</label>
+            <select class="form-select" id="ing-guardia"><option value="">— Seleccioná el guardia —</option></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tipo de vehículo *</label>
+            <div style="display:flex;gap:var(--space-3)">
+              <label style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-3)">
+                <input type="radio" name="ing-tipo" value="flota" onchange="onTipoChange()" style="accent-color:var(--blue)">
+                <span style="font-size:var(--text-sm);font-weight:600">🚚 Flota propia</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-3)">
+                <input type="radio" name="ing-tipo" value="visita" onchange="onTipoChange()" style="accent-color:var(--orange)">
+                <span style="font-size:var(--text-sm);font-weight:600">🚗 Visita</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- FLOTA -->
+          <div id="ing-flota-section" style="display:none;border-top:1px solid var(--border);padding-top:var(--space-4)">
+            <div class="form-label" style="margin-bottom:var(--space-3)">Vehículo de flota</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group" style="grid-column:1/-1">
+                <label class="form-label">Seleccioná vehículo</label>
+                <select class="form-select" id="ing-flota-sel" onchange="autocompletarFlota()">
+                  <option value="">— Elegí un vehículo —</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Patente</label>
+                <input class="form-input locked" id="ing-pat-f" type="text" readonly placeholder="Auto">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Marca / Modelo</label>
+                <input class="form-input locked" id="ing-marca-f" type="text" readonly placeholder="Auto">
+              </div>
+              <div class="form-group" style="grid-column:1/-1">
+                <label class="form-label">Tipo</label>
+                <input class="form-input locked" id="ing-tipov-f" type="text" readonly placeholder="Auto">
+              </div>
+            </div>
+          </div>
+
+          <!-- VISITA -->
+          <div id="ing-visita-section" style="display:none;border-top:1px solid var(--border);padding-top:var(--space-4)">
+            <div class="form-label" style="margin-bottom:var(--space-3)">Datos del vehículo visitante</div>
+            <div class="form-grid form-grid-3">
+              <div class="form-group">
+                <label class="form-label">Patente *</label>
+                <input class="form-input" id="ing-pat-v" type="text" placeholder="ABC123" style="text-transform:uppercase">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Marca</label>
+                <input class="form-input" id="ing-marca-v" type="text" placeholder="Toyota">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tipo</label>
+                <select class="form-select" id="ing-tipov-v">
+                  <option>Camioneta</option><option>Auto</option><option>Camión</option>
+                  <option>Moto</option><option>Bus</option><option>Otro</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- CAMPOS COMUNES -->
+          <div id="ing-comunes" style="display:none;border-top:1px solid var(--border);padding-top:var(--space-4)">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Conductor *</label>
+                <select class="form-select" id="ing-conductor" onchange="checkNuevoCond()">
+                  <option value="">— Seleccioná o escribí —</option>
+                  <option value="__nuevo__">+ Conductor nuevo...</option>
+                </select>
+              </div>
+              <div class="form-group" id="nuevo-cond-group" style="display:none">
+                <label class="form-label">Nombre conductor nuevo</label>
+                <input class="form-input" id="ing-cond-nuevo" type="text" placeholder="Nombre y Apellido">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Empresa *</label>
+                <select class="form-select" id="ing-empresa" onchange="checkNuevaEmp()">
+                  <option value="">— Seleccioná o escribí —</option>
+                  <option value="__nuevo__">+ Empresa nueva...</option>
+                </select>
+              </div>
+              <div class="form-group" id="nueva-emp-group" style="display:none">
+                <label class="form-label">Nombre empresa nueva</label>
+                <input class="form-input" id="ing-emp-nueva" type="text" placeholder="Razón social">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Destino / Lugar *</label>
+                <select class="form-select" id="ing-lugar">
+                  <option value="">— Seleccioná lugar —</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Motivo</label>
+                <input class="form-input" id="ing-motivo" type="text" placeholder="Entrega, visita técnica...">
+              </div>
+              <div class="form-group" style="grid-column:1/-1">
+                <label class="form-label">Observaciones</label>
+                <input class="form-input" id="ing-obs" type="text" placeholder="Opcional">
+              </div>
+            </div>
+          </div>
+
+          <div id="ing-submit-row" style="display:none;gap:var(--space-3);display:none">
+            <button class="btn btn-primary btn-lg" onclick="registrarIngreso()" style="flex:1">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              Registrar Ingreso
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== EGRESO ===== -->
+    <div id="view-egreso" class="view">
+      <div class="section-header">
+        <div>
+          <div class="page-title">Registro de Egreso</div>
+          <div class="page-sub">Vehículos en planta — Flota primero, luego visitas</div>
+        </div>
+        <div style="display:flex;gap:var(--space-3);align-items:center">
+          <select class="form-select" id="egr-filtro-lugar" onchange="renderEgreso()" style="width:160px">
+            <option value="">Todos los lugares</option>
+          </select>
+        </div>
+      </div>
+      <div id="egreso-lista"></div>
+      <div class="place-empty" id="egreso-empty" style="display:none">No hay vehículos en planta</div>
+    </div>
+
+    <!-- ===== CONTROL PRODUCTIVIDAD ===== -->
+    <div id="view-productividad" class="view">
+      <div class="page-title">Control de Productividad</div>
+      <div class="page-sub">Analizá el flujo vehicular en tiempo real. Los resultados se actualizan al modificar los filtros.</div>
+
+      <div class="filter-panel">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label class="filter-label">Período</label>
+            <select class="form-select" id="fil-periodo" onchange="renderProductividad()">
+              <option value="hoy">Hoy</option>
+              <option value="semana">Esta semana</option>
+              <option value="mes">Este mes</option>
+              <option value="custom">Rango personalizado</option>
+              <option value="todo">Todo el historial</option>
+            </select>
+          </div>
+          <div class="filter-group" id="fil-custom" style="display:none">
+            <label class="filter-label">Desde</label>
+            <input class="form-input" type="date" id="fil-desde" onchange="renderProductividad()">
+          </div>
+          <div class="filter-group" id="fil-custom2" style="display:none">
+            <label class="filter-label">Hasta</label>
+            <input class="form-input" type="date" id="fil-hasta" onchange="renderProductividad()">
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Tipo</label>
+            <select class="form-select" id="fil-tipo" onchange="renderProductividad()">
+              <option value="todos">Todos</option>
+              <option value="flota">Solo Flota</option>
+              <option value="visita">Solo Visitas</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Lugar</label>
+            <select class="form-select" id="fil-lugar" onchange="renderProductividad()">
+              <option value="todos">Todos los lugares</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Conductor</label>
+            <select class="form-select" id="fil-conductor" onchange="renderProductividad()">
+              <option value="todos">Todos</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Empresa</label>
+            <select class="form-select" id="fil-empresa" onchange="renderProductividad()">
+              <option value="todos">Todas</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Guardia</label>
+            <select class="form-select" id="fil-guardia" onchange="renderProductividad()">
+              <option value="todos">Todos</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs dinámicos -->
+      <div class="kpi-grid" id="prod-kpis"></div>
+
+      <!-- Gráficos -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">Ingresos por día</div>
+          <canvas id="chart-ingresos-dia" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Permanencia promedio por vehículo (min)</div>
+          <canvas id="chart-perm-vehiculo" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Distribución por lugar</div>
+          <canvas id="chart-por-lugar" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Permanencia promedio por lugar (min)</div>
+          <canvas id="chart-perm-lugar" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabla detalle -->
+      <div class="card" style="margin-top:var(--space-5)">
+        <div class="card-header">
+          <div class="card-title">Detalle por vehículo</div>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Exportar CSV
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Patente</th><th>Tipo</th><th>Conductor</th><th>Empresa</th><th>Lugar</th><th>Ingresos</th><th>Prom. min</th><th>Último ingreso</th></tr></thead>
+            <tbody id="prod-tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CONFIGURACIÓN ===== -->
+    <div id="view-configuracion" class="view">
+      <div class="page-title">Configuración</div>
+      <div class="page-sub">Gestioná los datos maestros del sistema</div>
+
+      <div class="config-tabs">
+        <button class="config-tab active" onclick="showConfigTab('flota')">🚚 Flota propia</button>
+        <button class="config-tab" onclick="showConfigTab('lugares')">📍 Lugares</button>
+        <button class="config-tab" onclick="showConfigTab('conductores')">👤 Conductores</button>
+        <button class="config-tab" onclick="showConfigTab('empresas')">🏢 Empresas</button>
+        <button class="config-tab" onclick="showConfigTab('guardias')">🛡️ Guardias</button>
+        <button class="config-tab" onclick="showConfigTab('backup')">☁️ Backup</button>
+      </div>
+
+      <!-- Flota -->
+      <div class="config-panel active" id="cfg-flota">
+        <div class="section-header">
+          <div class="section-title">Vehículos de Flota Propia</div>
+          <button class="btn btn-primary" onclick="openModal('modal-flota')">+ Agregar vehículo</button>
+        </div>
+        <div id="lista-flota"></div>
+      </div>
+
+      <!-- Lugares -->
+      <div class="config-panel" id="cfg-lugares">
+        <div class="section-header">
+          <div class="section-title">Lugares / Sectores</div>
+          <button class="btn btn-primary" onclick="openModal('modal-lugar')">+ Agregar lugar</button>
+        </div>
+        <div id="lista-lugares"></div>
+      </div>
+
+      <!-- Conductores -->
+      <div class="config-panel" id="cfg-conductores">
+        <div class="section-header">
+          <div class="section-title">Conductores</div>
+          <button class="btn btn-primary" onclick="openModal('modal-conductor')">+ Agregar conductor</button>
+        </div>
+        <div id="lista-conductores"></div>
+      </div>
+
+      <!-- Empresas -->
+      <div class="config-panel" id="cfg-empresas">
+        <div class="section-header">
+          <div class="section-title">Empresas / Proveedores</div>
+          <button class="btn btn-primary" onclick="openModal('modal-empresa')">+ Agregar empresa</button>
+        </div>
+        <div id="lista-empresas"></div>
+      </div>
+
+      <!-- Guardias -->
+      <div class="config-panel" id="cfg-guardias">
+        <div class="section-header">
+          <div class="section-title">Guardias</div>
+          <button class="btn btn-primary" onclick="openModal('modal-guardia')">+ Agregar guardia</button>
+        </div>
+        <div id="lista-guardias"></div>
+      </div>
+
+      <!-- Backup -->
+      <div class="config-panel" id="cfg-backup">
+        <div class="card" style="max-width:500px">
+          <div class="card-header"><div class="card-title">Backup automático</div></div>
+          <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+            <div class="inline-stat"><span class="inline-stat-label">Destino</span><span class="inline-stat-val">Google Drive</span></div>
+            <div class="inline-stat"><span class="inline-stat-label">Frecuencia</span><span class="inline-stat-val">Diaria · 03:00 hs</span></div>
+            <div class="inline-stat"><span class="inline-stat-label">Próxima ejecución</span><span class="inline-stat-val" id="backup-countdown">Calculando...</span></div>
+            <div class="inline-stat"><span class="inline-stat-label">Estado</span><span class="badge badge-green"><span class="dot"></span>Activo</span></div>
+            <hr class="divider">
+            <button class="btn btn-secondary" onclick="toast('Backup iniciado manualmente','success')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+              Ejecutar ahora
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AYUDA ===== -->
+    <div id="view-ayuda" class="view">
+      <div class="page-title">Ayuda — Funcionalidades</div>
+      <div class="page-sub">Guía de uso del Sistema de Control de Acceso Terralon</div>
+      <div style="display:flex;flex-direction:column;gap:var(--space-4);max-width:720px">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📊 Dashboard</div></div>
+          <p style="font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-3)">Pantalla principal con el estado en tiempo real del predio.</p>
+          <ul style="font-size:var(--text-sm);color:var(--text-muted);list-style:disc;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)">
+            <li>KPIs: vehículos dentro, ingresos/egresos del día y permanencia promedio</li>
+            <li><strong>Estado por Lugar</strong>: cada sector muestra los vehículos actualmente dentro</li>
+            <li><strong>Flota fuera</strong>: vehículos propios que ya egresaron y están fuera de planta</li>
+            <li>Historial de movimientos del día ordenado cronológicamente</li>
+            <li>Botones de acceso rápido a Ingreso y Egreso</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">➡️ Ingreso</div></div>
+          <ul style="font-size:var(--text-sm);color:var(--text-muted);list-style:disc;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)">
+            <li>Seleccioná el <strong>guardia</strong> que registra el movimiento</li>
+            <li>Elegí el tipo: <strong>Flota propia</strong> o <strong>Visita</strong></li>
+            <li>Flota: al seleccionar el vehículo, <em>patente, marca y tipo</em> se autocompletan y quedan bloqueados (solo lectura)</li>
+            <li>Visita: completá manualmente patente, marca y tipo</li>
+            <li>Campos comunes: conductor (con opción de agregar nuevo), empresa, lugar de destino, motivo y observaciones</li>
+            <li>Los conductores y empresas nuevos se guardan automáticamente para uso futuro</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">⬅️ Egreso</div></div>
+          <ul style="font-size:var(--text-sm);color:var(--text-muted);list-style:disc;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)">
+            <li>Lista todos los vehículos actualmente en planta</li>
+            <li><strong>Flota propia siempre aparece primero</strong>, independientemente de la hora de llegada</li>
+            <li>Dentro de cada grupo se ordenan por hora de ingreso (más antiguo primero)</li>
+            <li>Muestra el tiempo de permanencia en tiempo real para cada vehículo</li>
+            <li>Podés filtrar por lugar con el selector superior</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">📈 Control de Productividad</div></div>
+          <ul style="font-size:var(--text-sm);color:var(--text-muted);list-style:disc;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)">
+            <li>Panel de análisis con <strong>filtros dinámicos</strong>: el dashboard se actualiza en tiempo real al cambiar cualquier parámetro</li>
+            <li>Filtros: período, tipo (flota/visita/todos), lugar, conductor, empresa, guardia</li>
+            <li>KPIs: total ingresos, egresos, vehículos únicos, permanencia promedio</li>
+            <li>Gráficos: ingresos por día, permanencia por vehículo, distribución por lugar, permanencia por lugar</li>
+            <li>Tabla detalle por vehículo con exportación a CSV</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚙️ Configuración</div></div>
+          <ul style="font-size:var(--text-sm);color:var(--text-muted);list-style:disc;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)">
+            <li><strong>Flota propia</strong>: vehículos fijos de Terralon (patente, marca, tipo)</li>
+            <li><strong>Lugares</strong>: sectores del predio (cantera, oficinas, Terralon, etc.)</li>
+            <li><strong>Conductores</strong>: lista para el desplegable en ingreso y filtros en productividad</li>
+            <li><strong>Empresas</strong>: proveedores y visitantes frecuentes</li>
+            <li><strong>Guardias</strong>: personal que puede registrar movimientos</li>
+            <li><strong>Backup</strong>: configuración del respaldo automático a Google Drive</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== MODALES ===== -->
+
+<!-- Modal Ingreso Egreso confirm -->
+<div class="modal-overlay" id="modal-egreso-confirm">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Confirmar Egreso</div>
+      <button class="btn-icon" onclick="closeModal('modal-egreso-confirm')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div id="egr-confirm-info" style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)"></div>
+      <div class="form-group">
+        <label class="form-label">Guardia que registra *</label>
+        <select class="form-select" id="egr-guardia"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Observaciones</label>
+        <input class="form-input" id="egr-obs" type="text" placeholder="Opcional">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-egreso-confirm')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarEgreso()">Confirmar Egreso</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Flota -->
+<div class="modal-overlay" id="modal-flota">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-flota-title">Nuevo vehículo de flota</div>
+      <button class="btn-icon" onclick="closeModal('modal-flota')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Patente *</label>
+          <input class="form-input" id="f-pat" type="text" placeholder="ABC123" style="text-transform:uppercase">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Marca</label>
+          <input class="form-input" id="f-marca" type="text" placeholder="Ford">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Modelo</label>
+          <input class="form-input" id="f-modelo" type="text" placeholder="Ranger">
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Tipo</label>
+          <select class="form-select" id="f-tipo">
+            <option>Camioneta</option><option>Camión</option><option>Auto</option>
+            <option>Moto</option><option>Bus</option><option>Maquinaria</option><option>Otro</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-flota')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarFlota()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Lugar -->
+<div class="modal-overlay" id="modal-lugar">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo lugar</div>
+      <button class="btn-icon" onclick="closeModal('modal-lugar')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nombre del lugar *</label>
+        <input class="form-input" id="l-nombre" type="text" placeholder="Cantera, Oficinas, Depósito...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción</label>
+        <input class="form-input" id="l-desc" type="text" placeholder="Opcional">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-lugar')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarLugar()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Conductor -->
+<div class="modal-overlay" id="modal-conductor">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo conductor</div>
+      <button class="btn-icon" onclick="closeModal('modal-conductor')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nombre completo *</label>
+        <input class="form-input" id="c-nombre" type="text" placeholder="Juan Pérez">
+      </div>
+      <div class="form-group">
+        <label class="form-label">DNI / Documento</label>
+        <input class="form-input" id="c-dni" type="text" placeholder="Opcional">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Empresa</label>
+        <input class="form-input" id="c-empresa" type="text" placeholder="Opcional">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-conductor')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarConductor()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Empresa -->
+<div class="modal-overlay" id="modal-empresa">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nueva empresa</div>
+      <button class="btn-icon" onclick="closeModal('modal-empresa')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Razón social *</label>
+        <input class="form-input" id="e-nombre" type="text" placeholder="Nombre de la empresa">
+      </div>
+      <div class="form-group">
+        <label class="form-label">CUIT</label>
+        <input class="form-input" id="e-cuit" type="text" placeholder="Opcional">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rubro</label>
+        <input class="form-input" id="e-rubro" type="text" placeholder="Transporte, Servicios...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-empresa')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEmpresa()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Guardia -->
+<div class="modal-overlay" id="modal-guardia">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo guardia</div>
+      <button class="btn-icon" onclick="closeModal('modal-guardia')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nombre completo *</label>
+        <input class="form-input" id="g-nombre" type="text" placeholder="Nombre guardia">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-guardia')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarGuardia()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+// ===== DATA STORE =====
+let db = {
+  flota: [
+    {id:1, pat:'AC223XS', marca:'Ford', modelo:'Ranger', tipo:'Camioneta'},
+    {id:2, pat:'AAA000', marca:'Mercedes', modelo:'Sprinter', tipo:'Camión'},
+    {id:3, pat:'BCD456', marca:'Toyota', modelo:'Hilux', tipo:'Camioneta'},
+    {id:4, pat:'EFG789', marca:'Iveco', modelo:'Daily', tipo:'Camión'},
+  ],
+  lugares: [
+    {id:1, nombre:'Cantera', desc:'Zona de extracción'},
+    {id:2, nombre:'Terralon', desc:'Planta principal'},
+    {id:3, nombre:'Oficinas', desc:'Administración'},
+    {id:4, nombre:'Depósito', desc:'Almacén'},
+  ],
+  conductores: [
+    {id:1, nombre:'Carlos Rodríguez', dni:'28456789', empresa:'Terralon'},
+    {id:2, nombre:'Miguel Soria', dni:'31234567', empresa:'Terralon'},
+    {id:3, nombre:'Pablo Gómez', dni:'24789012', empresa:'Logística Sur'},
+    {id:4, nombre:'Ana Martínez', dni:'35678901', empresa:'Terralon'},
+  ],
+  empresas: [
+    {id:1, nombre:'Terralon S.A.', cuit:'30-12345678-9', rubro:'Construcción'},
+    {id:2, nombre:'Logística Sur', cuit:'30-98765432-1', rubro:'Transporte'},
+    {id:3, nombre:'Servicios Norte', cuit:'20-45678901-2', rubro:'Servicios'},
+  ],
+  guardias: [
+    {id:1, nombre:'Roberto Díaz'},
+    {id:2, nombre:'Laura Fernández'},
+    {id:3, nombre:'Héctor Rojas'},
+  ],
+  enPlanta: [],
+  historial: [],
+  nextId: 100,
+};
+
+// Generar datos de demo
+(function(){
+  const now = new Date();
+  const ayer = new Date(now - 86400000);
+  const antier = new Date(now - 172800000);
+
+  function mkTS(base, offsetMin) {
+    return new Date(base.getTime() + offsetMin * 60000);
+  }
+
+  // Vehículos actualmente en planta
+  db.enPlanta = [
+    {id:db.nextId++, pat:'AC223XS', marca:'Ford Ranger', tipo:'Camioneta', tipoVeh:'flota', conductor:'Carlos Rodríguez', empresa:'Terralon S.A.', lugar:'Cantera', ingreso: mkTS(now,-210), guardia:'Roberto Díaz'},
+    {id:db.nextId++, pat:'BCD456', marca:'Toyota Hilux', tipo:'Camioneta', tipoVeh:'flota', conductor:'Miguel Soria', empresa:'Terralon S.A.', lugar:'Terralon', ingreso: mkTS(now,-95), guardia:'Roberto Díaz'},
+    {id:db.nextId++, pat:'XYZ789', marca:'Fiat Ducato', tipo:'Van', tipoVeh:'visita', conductor:'Luis Torres', empresa:'Servicios Norte', lugar:'Oficinas', ingreso: mkTS(now,-45), guardia:'Laura Fernández'},
+  ];
+
+  // Historial de días anteriores
+  const hist = [];
+  function addHist(h){ db.historial.push(h); }
+
+  // Hoy
+  addHist({id:db.nextId++, tipo:'ingreso',pat:'AC223XS',marca:'Ford Ranger',tipo_v:'Camioneta',tipoVeh:'flota',conductor:'Carlos Rodríguez',empresa:'Terralon S.A.',lugar:'Cantera',ts: mkTS(now,-210),guardia:'Roberto Díaz',egreso:null});
+  addHist({id:db.nextId++, tipo:'ingreso',pat:'BCD456',marca:'Toyota Hilux',tipo_v:'Camioneta',tipoVeh:'flota',conductor:'Miguel Soria',empresa:'Terralon S.A.',lugar:'Terralon',ts: mkTS(now,-95),guardia:'Roberto Díaz',egreso:null});
+  addHist({id:db.nextId++, tipo:'ingreso',pat:'XYZ789',marca:'Fiat Ducato',tipo_v:'Van',tipoVeh:'visita',conductor:'Luis Torres',empresa:'Servicios Norte',lugar:'Oficinas',ts: mkTS(now,-45),guardia:'Laura Fernández',egreso:null});
+
+  // Ayer
+  addHist({id:db.nextId++,tipo:'ingreso',pat:'AAA000',marca:'Mercedes Sprinter',tipo_v:'Camión',tipoVeh:'flota',conductor:'Pablo Gómez',empresa:'Logística Sur',lugar:'Cantera',ts:mkTS(ayer,480),guardia:'Héctor Rojas',egreso:mkTS(ayer,660)});
+  addHist({id:db.nextId++,tipo:'egreso',pat:'AAA000',marca:'Mercedes Sprinter',tipo_v:'Camión',tipoVeh:'flota',conductor:'Pablo Gómez',empresa:'Logística Sur',lugar:'Cantera',ts:mkTS(ayer,660),guardia:'Héctor Rojas',egreso:mkTS(ayer,660)});
+  addHist({id:db.nextId++,tipo:'ingreso',pat:'EFG789',marca:'Iveco Daily',tipo_v:'Camión',tipoVeh:'flota',conductor:'Ana Martínez',empresa:'Terralon S.A.',lugar:'Depósito',ts:mkTS(ayer,540),guardia:'Roberto Díaz',egreso:mkTS(ayer,690)});
+  addHist({id:db.nextId++,tipo:'egreso',pat:'EFG789',marca:'Iveco Daily',tipo_v:'Camión',tipoVeh:'flota',conductor:'Ana Martínez',empresa:'Terralon S.A.',lugar:'Depósito',ts:mkTS(ayer,690),guardia:'Roberto Díaz',egreso:mkTS(ayer,690)});
+  addHist({id:db.nextId++,tipo:'ingreso',pat:'PQR111',marca:'VW Gol',tipo_v:'Auto',tipoVeh:'visita',conductor:'Marcos Silva',empresa:'Servicios Norte',lugar:'Oficinas',ts:mkTS(ayer,570),guardia:'Laura Fernández',egreso:mkTS(ayer,630)});
+  addHist({id:db.nextId++,tipo:'egreso',pat:'PQR111',marca:'VW Gol',tipo_v:'Auto',tipoVeh:'visita',conductor:'Marcos Silva',empresa:'Servicios Norte',lugar:'Oficinas',ts:mkTS(ayer,630),guardia:'Laura Fernández',egreso:mkTS(ayer,630)});
+
+  // Antier
+  addHist({id:db.nextId++,tipo:'ingreso',pat:'AC223XS',marca:'Ford Ranger',tipo_v:'Camioneta',tipoVeh:'flota',conductor:'Carlos Rodríguez',empresa:'Terralon S.A.',lugar:'Cantera',ts:mkTS(antier,480),guardia:'Héctor Rojas',egreso:mkTS(antier,720)});
+  addHist({id:db.nextId++,tipo:'egreso',pat:'AC223XS',marca:'Ford Ranger',tipo_v:'Camioneta',tipoVeh:'flota',conductor:'Carlos Rodríguez',empresa:'Terralon S.A.',lugar:'Cantera',ts:mkTS(antier,720),guardia:'Héctor Rojas',egreso:mkTS(antier,720)});
+  addHist({id:db.nextId++,tipo:'ingreso',pat:'BCD456',marca:'Toyota Hilux',tipo_v:'Camioneta',tipoVeh:'flota',conductor:'Miguel Soria',empresa:'Terralon S.A.',lugar:'Terralon',ts:mkTS(antier,500),guardia:'Roberto Díaz',egreso:mkTS(antier,680)});
+  addHist({id:db.nextId++,tipo:'egreso',pat:'BCD456',marca:'Toyota Hilux',tipo_v:'Camioneta',tipoVeh:'flota',conductor:'Miguel Soria',empresa:'Terralon S.A.',lugar:'Terralon',ts:mkTS(antier,680),guardia:'Roberto Díaz',egreso:mkTS(antier,680)});
+  addHist({id:db.nextId++,tipo:'ingreso',pat:'STU222',marca:'Renault Kangoo',tipo_v:'Van',tipoVeh:'visita',conductor:'Juan Núñez',empresa:'Logística Sur',lugar:'Depósito',ts:mkTS(antier,520),guardia:'Laura Fernández',egreso:mkTS(antier,600)});
+  addHist({id:db.nextId++,tipo:'egreso',pat:'STU222',marca:'Renault Kangoo',tipo_v:'Van',tipoVeh:'visita',conductor:'Juan Núñez',empresa:'Logística Sur',lugar:'Depósito',ts:mkTS(antier,600),guardia:'Laura Fernández',egreso:mkTS(antier,600)});
+})();
+
+// ===== NAVIGATION =====
+let currentView = 'dashboard';
+let chartsInstances = {};
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + name + "'")) n.classList.add('active');
+  });
+  const titles = {dashboard:'Dashboard', ingreso:'Ingreso', egreso:'Egreso', productividad:'Control de Productividad', configuracion:'Configuración', ayuda:'Ayuda'};
+  document.getElementById('topbar-title').textContent = titles[name] || name;
+  currentView = name;
+  closeSidebar();
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'egreso') renderEgreso();
+  if (name === 'productividad') { populateProdFilters(); renderProductividad(); }
+  if (name === 'configuracion') renderConfig();
+  if (name === 'ingreso') renderIngreso();
+}
+
+// ===== CLOCK =====
+function updateClock() {
+  const now = new Date();
+  const s = now.toLocaleString('es-AR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('topbar-clock').textContent = s;
+  document.getElementById('sidebar-clock').textContent = s;
+  updateBackupCountdown();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function updateBackupCountdown() {
+  const el = document.getElementById('backup-countdown');
+  if (!el) return;
+  const now = new Date();
+  let next = new Date(now); next.setHours(3,0,0,0);
+  if (now.getHours() >= 3) next.setDate(next.getDate() + 1);
+  const diff = next - now;
+  const h = Math.floor(diff/3600000), m = Math.floor((diff%3600000)/60000);
+  el.textContent = `dentro de ${h}h ${m}m`;
+}
+
+// ===== DARK MODE =====
+(function(){
+  const t = document.querySelector('[data-theme-toggle]'), r = document.documentElement;
+  let d = 'dark'; r.setAttribute('data-theme', d);
+  t && t.addEventListener('click', () => {
+    d = d === 'dark' ? 'light' : 'dark'; r.setAttribute('data-theme', d);
+    t.innerHTML = d === 'dark'
+      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+    if (currentView === 'productividad') { setTimeout(renderProductividad, 50); }
+  });
+})();
+
+// ===== MODAL =====
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+// ===== TOAST =====
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${type==='success'?'<polyline points="20 6 9 17 4 12"/>':'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'}</svg> ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.animation = 'fadeOut 0.3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// ===== SIDEBAR MOBILE =====
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// ===== HELPERS =====
+function elapsed(ts) {
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 60) return m + ' min';
+  const h = Math.floor(m / 60), rm = m % 60;
+  return h + 'h ' + rm + 'm';
+}
+function fmtTime(d) { return d.toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit'}); }
+function fmtDate(d) { return d.toLocaleDateString('es-AR', {day:'2-digit',month:'2-digit',year:'numeric'}) + ' · ' + fmtTime(d); }
+function isToday(d) { const n = new Date(); return d.getDate()===n.getDate()&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear(); }
+function isThisWeek(d) { const n = new Date(), start = new Date(n); start.setDate(n.getDate()-n.getDay()); start.setHours(0,0,0,0); return d >= start; }
+function isThisMonth(d) { const n = new Date(); return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear(); }
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const today = db.historial.filter(h => isToday(h.ts));
+  const ingrHoy = today.filter(h => h.tipo === 'ingreso').length;
+  const egrHoy = today.filter(h => h.tipo === 'egreso').length;
+  const dentro = db.enPlanta.length;
+
+  // Permanencia promedio de egresos completados hoy
+  const completados = today.filter(h => h.tipo === 'egreso' && h.egreso);
+  const promMin = completados.length > 0
+    ? Math.round(completados.reduce((a, h) => { const ing = db.historial.find(x => x.tipo==='ingreso' && x.pat===h.pat && x.lugar===h.lugar && x.ts < h.ts); return ing ? a + (h.egreso-ing.ts)/60000 : a; }, 0) / completados.length)
+    : null;
+
+  document.getElementById('kpi-dentro').textContent = dentro;
+  document.getElementById('kpi-ingresos').textContent = ingrHoy;
+  document.getElementById('kpi-egresos').textContent = egrHoy;
+  document.getElementById('kpi-prom').textContent = promMin !== null ? promMin : '—';
+  document.getElementById('dash-sub').textContent = `${dentro} vehículo${dentro!==1?'s':''} dentro del predio ahora`;
+
+  // Status grid
+  const grid = document.getElementById('status-grid');
+  grid.innerHTML = '';
+  db.lugares.forEach(l => {
+    const veh = db.enPlanta.filter(v => v.lugar === l.nombre);
+    const div = document.createElement('div'); div.className = 'status-place';
+    div.innerHTML = `<div class="status-place-header">
+      <div class="status-place-name">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        ${l.nombre}
+      </div>
+      <span class="badge ${veh.length>0?'badge-green':'badge-gray'}"><span class="dot"></span>${veh.length} dentro</span>
+    </div>
+    <div class="status-place-body">
+      ${veh.length===0 ? '<div class="place-empty">Sin vehículos</div>' :
+        veh.map(v => `<div class="vehicle-row">
+          <div>
+            <div class="vehicle-pat">${v.pat}</div>
+            <div class="vehicle-info">${v.marca} · ${v.conductor}</div>
+          </div>
+          <div class="vehicle-time">${fmtTime(v.ingreso)}</div>
+        </div>`).join('')}
+    </div>`;
+    grid.appendChild(div);
+  });
+
+  // Flota fuera
+  const flotaPats = db.flota.map(f => f.pat);
+  const flotaDentro = db.enPlanta.filter(v => v.tipoVeh === 'flota').map(v => v.pat);
+  const flotaFuera = db.flota.filter(f => !flotaDentro.includes(f.pat));
+  document.getElementById('fuera-badge').textContent = flotaFuera.length + ' vehículo' + (flotaFuera.length!==1?'s':'');
+  const fueraLista = document.getElementById('fuera-lista');
+  if (flotaFuera.length === 0) {
+    fueraLista.innerHTML = '<div class="place-empty">Toda la flota está en planta</div>';
+  } else {
+    fueraLista.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Patente</th><th>Marca/Modelo</th><th>Tipo</th><th>Último movimiento</th></tr></thead><tbody>
+      ${flotaFuera.map(f => {
+        const ult = db.historial.filter(h => h.pat===f.pat).sort((a,b)=>b.ts-a.ts)[0];
+        return `<tr><td><strong>${f.pat}</strong></td><td>${f.marca} ${f.modelo}</td><td><span class="badge badge-blue">${f.tipo}</span></td><td>${ult ? fmtDate(ult.ts) : '—'}</td></tr>`;
+      }).join('')}
+    </tbody></table></div>`;
+  }
+
+  // Historial
+  const hbody = document.getElementById('historial-body');
+  const recientes = [...db.historial].sort((a,b) => b.ts - a.ts).slice(0, 50);
+  hbody.innerHTML = recientes.map(h => `<tr>
+    <td><span class="badge ${h.tipo==='ingreso'?'badge-green':'badge-red'}">${h.tipo==='ingreso'?'→ Ingreso':'← Egreso'}</span></td>
+    <td><strong>${h.pat}</strong></td>
+    <td>${h.conductor||'—'}</td>
+    <td>${h.empresa||'—'}</td>
+    <td>${h.lugar||'—'}</td>
+    <td style="font-variant-numeric:tabular-nums">${fmtDate(h.ts)}</td>
+    <td>${h.guardia||'—'}</td>
+  </tr>`).join('');
+}
+
+// ===== INGRESO =====
+function renderIngreso() {
+  // Guardias
+  const gSel = document.getElementById('ing-guardia');
+  gSel.innerHTML = '<option value="">— Seleccioná el guardia —</option>' +
+    db.guardias.map(g => `<option value="${g.nombre}">${g.nombre}</option>`).join('');
+
+  // Flota
+  const fSel = document.getElementById('ing-flota-sel');
+  fSel.innerHTML = '<option value="">— Elegí un vehículo —</option>' +
+    db.flota.map(f => `<option value="${f.id}">${f.pat} · ${f.marca} ${f.modelo}</option>`).join('');
+
+  // Conductores
+  const cSel = document.getElementById('ing-conductor');
+  cSel.innerHTML = '<option value="">— Seleccioná o escribí —</option>' +
+    db.conductores.map(c => `<option value="${c.nombre}">${c.nombre}</option>`).join('') +
+    '<option value="__nuevo__">+ Conductor nuevo...</option>';
+
+  // Empresas
+  const eSel = document.getElementById('ing-empresa');
+  eSel.innerHTML = '<option value="">— Seleccioná o escribí —</option>' +
+    db.empresas.map(e => `<option value="${e.nombre}">${e.nombre}</option>`).join('') +
+    '<option value="__nuevo__">+ Empresa nueva...</option>';
+
+  // Lugares
+  const lSel = document.getElementById('ing-lugar');
+  lSel.innerHTML = '<option value="">— Seleccioná lugar —</option>' +
+    db.lugares.map(l => `<option value="${l.nombre}">${l.nombre}</option>`).join('');
+}
+
+function onTipoChange() {
+  const tipo = document.querySelector('input[name="ing-tipo"]:checked')?.value;
+  document.getElementById('ing-flota-section').style.display = tipo === 'flota' ? 'block' : 'none';
+  document.getElementById('ing-visita-section').style.display = tipo === 'visita' ? 'block' : 'none';
+  document.getElementById('ing-comunes').style.display = tipo ? 'block' : 'none';
+  document.getElementById('ing-submit-row').style.display = tipo ? 'flex' : 'none';
+}
+
+function autocompletarFlota() {
+  const id = parseInt(document.getElementById('ing-flota-sel').value);
+  const v = db.flota.find(f => f.id === id);
+  if (v) {
+    document.getElementById('ing-pat-f').value = v.pat;
+    document.getElementById('ing-marca-f').value = v.marca + ' ' + v.modelo;
+    document.getElementById('ing-tipov-f').value = v.tipo;
+  } else {
+    document.getElementById('ing-pat-f').value = '';
+    document.getElementById('ing-marca-f').value = '';
+    document.getElementById('ing-tipov-f').value = '';
+  }
+}
+
+function checkNuevoCond() {
+  const v = document.getElementById('ing-conductor').value;
+  document.getElementById('nuevo-cond-group').style.display = v === '__nuevo__' ? 'block' : 'none';
+}
+function checkNuevaEmp() {
+  const v = document.getElementById('ing-empresa').value;
+  document.getElementById('nueva-emp-group').style.display = v === '__nuevo__' ? 'block' : 'none';
+}
+
+function registrarIngreso() {
+  const guardia = document.getElementById('ing-guardia').value;
+  const tipo = document.querySelector('input[name="ing-tipo"]:checked')?.value;
+  if (!guardia) { toast('Seleccioná el guardia que registra', 'error'); return; }
+  if (!tipo) { toast('Seleccioná el tipo de vehículo', 'error'); return; }
+
+  let pat, marca, tipov, cond, empresa, lugar;
+
+  if (tipo === 'flota') {
+    const id = parseInt(document.getElementById('ing-flota-sel').value);
+    const v = db.flota.find(f => f.id === id);
+    if (!v) { toast('Seleccioná un vehículo de flota', 'error'); return; }
+    pat = v.pat; marca = v.marca + ' ' + v.modelo; tipov = v.tipo;
+  } else {
+    pat = document.getElementById('ing-pat-v').value.toUpperCase().trim();
+    marca = document.getElementById('ing-marca-v').value.trim();
+    tipov = document.getElementById('ing-tipov-v').value;
+    if (!pat) { toast('Ingresá la patente', 'error'); return; }
+  }
+
+  // Conductor
+  let condVal = document.getElementById('ing-conductor').value;
+  if (condVal === '__nuevo__') {
+    condVal = document.getElementById('ing-cond-nuevo').value.trim();
+    if (!condVal) { toast('Ingresá el nombre del conductor', 'error'); return; }
+    db.conductores.push({id: db.nextId++, nombre: condVal, dni:'', empresa:''});
+  }
+  cond = condVal;
+
+  // Empresa
+  let empVal = document.getElementById('ing-empresa').value;
+  if (empVal === '__nuevo__') {
+    empVal = document.getElementById('ing-emp-nueva').value.trim();
+    if (!empVal) { toast('Ingresá el nombre de la empresa', 'error'); return; }
+    db.empresas.push({id: db.nextId++, nombre: empVal, cuit:'', rubro:''});
+  }
+  empresa = empVal;
+
+  lugar = document.getElementById('ing-lugar').value;
+  if (!lugar) { toast('Seleccioná el lugar de destino', 'error'); return; }
+
+  // Verificar si ya está en planta
+  if (db.enPlanta.find(v => v.pat === pat)) { toast('Este vehículo ya está en planta', 'error'); return; }
+
+  const now = new Date();
+  const reg = {id:db.nextId++, pat, marca, tipo:tipov, tipoVeh:tipo, conductor:cond, empresa, lugar, ingreso:now, guardia, motivo: document.getElementById('ing-motivo').value, obs: document.getElementById('ing-obs').value};
+  db.enPlanta.push(reg);
+  db.historial.unshift({id:db.nextId++, tipo:'ingreso', pat, marca, tipo_v:tipov, tipoVeh:tipo, conductor:cond, empresa, lugar, ts:now, guardia, egreso:null});
+
+  toast(`Ingreso registrado: ${pat}`, 'success');
+
+  // Reset
+  document.querySelector('input[name="ing-tipo"][value="flota"]').checked = false;
+  document.querySelector('input[name="ing-tipo"][value="visita"]').checked = false;
+  document.getElementById('ing-flota-section').style.display = 'none';
+  document.getElementById('ing-visita-section').style.display = 'none';
+  document.getElementById('ing-comunes').style.display = 'none';
+  document.getElementById('ing-submit-row').style.display = 'none';
+  document.getElementById('ing-guardia').value = '';
+  document.getElementById('ing-flota-sel').value = '';
+  document.getElementById('ing-pat-f').value = '';
+  document.getElementById('ing-marca-f').value = '';
+  document.getElementById('ing-tipov-f').value = '';
+  document.getElementById('ing-pat-v').value = '';
+  document.getElementById('ing-marca-v').value = '';
+  document.getElementById('ing-conductor').value = '';
+  document.getElementById('ing-empresa').value = '';
+  document.getElementById('ing-lugar').value = '';
+  document.getElementById('ing-motivo').value = '';
+  document.getElementById('ing-obs').value = '';
+}
+
+// ===== EGRESO =====
+let egresoTarget = null;
+
+function renderEgreso() {
+  const filLugar = document.getElementById('egr-filtro-lugar').value;
+  const lSel = document.getElementById('egr-filtro-lugar');
+  const currentLugar = lSel.value;
+  lSel.innerHTML = '<option value="">Todos los lugares</option>' + db.lugares.map(l => `<option value="${l.nombre}">${l.nombre}</option>`).join('');
+  lSel.value = currentLugar;
+
+  let lista = [...db.enPlanta];
+  if (filLugar) lista = lista.filter(v => v.lugar === filLugar);
+
+  const flota = lista.filter(v => v.tipoVeh === 'flota').sort((a,b) => a.ingreso-b.ingreso);
+  const visitas = lista.filter(v => v.tipoVeh === 'visita').sort((a,b) => a.ingreso-b.ingreso);
+
+  const container = document.getElementById('egreso-lista');
+  const empty = document.getElementById('egreso-empty');
+
+  if (lista.length === 0) {
+    container.innerHTML = ''; empty.style.display = 'block'; return;
+  }
+  empty.style.display = 'none';
+  container.innerHTML = '';
+
+  if (flota.length > 0) {
+    const lbl = document.createElement('div'); lbl.className = 'egreso-section-label'; lbl.textContent = `🚚 Flota propia · ${flota.length} vehículo${flota.length!==1?'s':''}`;
+    container.appendChild(lbl);
+    flota.forEach(v => container.appendChild(mkEgresoItem(v)));
+  }
+  if (visitas.length > 0) {
+    const lbl = document.createElement('div'); lbl.className = 'egreso-section-label'; lbl.style.marginTop = 'var(--space-4)'; lbl.textContent = `🚗 Visitas · ${visitas.length} vehículo${visitas.length!==1?'s':''}`;
+    container.appendChild(lbl);
+    visitas.forEach(v => container.appendChild(mkEgresoItem(v)));
+  }
+}
+
+function mkEgresoItem(v) {
+  const div = document.createElement('div');
+  div.className = 'egreso-item ' + v.tipoVeh;
+  div.innerHTML = `
+    <div class="egreso-main">
+      <div style="display:flex;align-items:center;gap:var(--space-2)">
+        <span class="egreso-pat">${v.pat}</span>
+        <span class="badge ${v.tipoVeh==='flota'?'badge-blue':'badge-orange'}">${v.tipoVeh==='flota'?'Flota':'Visita'}</span>
+      </div>
+      <div class="egreso-meta">${v.marca} · ${v.conductor} · <strong>${v.lugar}</strong> · ${v.empresa}</div>
+    </div>
+    <div class="egreso-time">
+      <div class="egreso-elapsed" id="elapsed-${v.id}">${elapsed(v.ingreso)}</div>
+      <div class="egreso-since">desde ${fmtTime(v.ingreso)}</div>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="abrirEgreso(${v.id})">Registrar egreso</button>`;
+  return div;
+}
+
+setInterval(() => {
+  db.enPlanta.forEach(v => {
+    const el = document.getElementById('elapsed-' + v.id);
+    if (el) el.textContent = elapsed(v.ingreso);
+  });
+}, 30000);
+
+function abrirEgreso(id) {
+  egresoTarget = db.enPlanta.find(v => v.id === id);
+  if (!egresoTarget) return;
+  const info = document.getElementById('egr-confirm-info');
+  info.innerHTML = `
+    <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted);font-size:var(--text-xs)">Patente</span><strong>${egresoTarget.pat}</strong></div>
+    <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted);font-size:var(--text-xs)">Vehículo</span><span>${egresoTarget.marca}</span></div>
+    <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted);font-size:var(--text-xs)">Conductor</span><span>${egresoTarget.conductor}</span></div>
+    <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted);font-size:var(--text-xs)">Lugar</span><span>${egresoTarget.lugar}</span></div>
+    <div style="display:flex;justify-content:space-between"><span style="color:var(--text-muted);font-size:var(--text-xs)">Tiempo en planta</span><strong style="color:var(--accent)">${elapsed(egresoTarget.ingreso)}</strong></div>`;
+  const gSel = document.getElementById('egr-guardia');
+  gSel.innerHTML = '<option value="">— Seleccioná guardia —</option>' + db.guardias.map(g => `<option>${g.nombre}</option>`).join('');
+  document.getElementById('egr-obs').value = '';
+  openModal('modal-egreso-confirm');
+}
+
+function confirmarEgreso() {
+  if (!egresoTarget) return;
+  const guardia = document.getElementById('egr-guardia').value;
+  if (!guardia) { toast('Seleccioná el guardia que registra', 'error'); return; }
+  const now = new Date();
+  const ingReg = db.historial.find(h => h.tipo==='ingreso' && h.pat===egresoTarget.pat && h.lugar===egresoTarget.lugar && h.egreso===null);
+  if (ingReg) ingReg.egreso = now;
+  db.historial.unshift({id:db.nextId++, tipo:'egreso', pat:egresoTarget.pat, marca:egresoTarget.marca, tipo_v:egresoTarget.tipo, tipoVeh:egresoTarget.tipoVeh, conductor:egresoTarget.conductor, empresa:egresoTarget.empresa, lugar:egresoTarget.lugar, ts:now, guardia, egreso:now});
+  db.enPlanta = db.enPlanta.filter(v => v.id !== egresoTarget.id);
+  closeModal('modal-egreso-confirm');
+  toast(`Egreso registrado: ${egresoTarget.pat}`, 'success');
+  egresoTarget = null;
+  renderEgreso();
+}
+
+// ===== PRODUCTIVIDAD =====
+let chartIDs = {};
+
+function getChartColors() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return { grid: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', text: dark ? '#8a8784' : '#6b6866' };
+}
+
+function populateProdFilters() {
+  const lugares = document.getElementById('fil-lugar');
+  const conductores = document.getElementById('fil-conductor');
+  const empresas = document.getElementById('fil-empresa');
+  const guardias = document.getElementById('fil-guardia');
+  lugares.innerHTML = '<option value="todos">Todos los lugares</option>' + db.lugares.map(l => `<option value="${l.nombre}">${l.nombre}</option>`).join('');
+  conductores.innerHTML = '<option value="todos">Todos</option>' + [...new Set(db.historial.map(h=>h.conductor).filter(Boolean))].map(c => `<option value="${c}">${c}</option>`).join('');
+  empresas.innerHTML = '<option value="todos">Todas</option>' + [...new Set(db.historial.map(h=>h.empresa).filter(Boolean))].map(e => `<option value="${e}">${e}</option>`).join('');
+  guardias.innerHTML = '<option value="todos">Todos</option>' + db.guardias.map(g => `<option value="${g.nombre}">${g.nombre}</option>`).join('');
+}
+
+function getFilteredData() {
+  const periodo = document.getElementById('fil-periodo').value;
+  const tipo = document.getElementById('fil-tipo').value;
+  const lugar = document.getElementById('fil-lugar').value;
+  const conductor = document.getElementById('fil-conductor').value;
+  const empresa = document.getElementById('fil-empresa').value;
+  const guardia = document.getElementById('fil-guardia').value;
+  const desde = document.getElementById('fil-desde').value;
+  const hasta = document.getElementById('fil-hasta').value;
+
+  document.getElementById('fil-custom').style.display = periodo === 'custom' ? 'flex' : 'none';
+  document.getElementById('fil-custom2').style.display = periodo === 'custom' ? 'flex' : 'none';
+
+  return db.historial.filter(h => {
+    if (h.tipo !== 'ingreso') return false;
+    if (tipo !== 'todos' && h.tipoVeh !== tipo) return false;
+    if (lugar !== 'todos' && h.lugar !== lugar) return false;
+    if (conductor !== 'todos' && h.conductor !== conductor) return false;
+    if (empresa !== 'todos' && h.empresa !== empresa) return false;
+    if (guardia !== 'todos' && h.guardia !== guardia) return false;
+    if (periodo === 'hoy' && !isToday(h.ts)) return false;
+    if (periodo === 'semana' && !isThisWeek(h.ts)) return false;
+    if (periodo === 'mes' && !isThisMonth(h.ts)) return false;
+    if (periodo === 'custom') {
+      if (desde && h.ts < new Date(desde)) return false;
+      if (hasta && h.ts > new Date(hasta + 'T23:59:59')) return false;
+    }
+    return true;
+  });
+}
+
+function destroyChart(id) { if (chartsInstances[id]) { chartsInstances[id].destroy(); delete chartsInstances[id]; } }
+
+function renderProductividad() {
+  const data = getFilteredData();
+  const {grid, text} = getChartColors();
+
+  // KPIs
+  const totalIng = data.length;
+  const completados = data.filter(h => h.egreso);
+  const totalEgr = completados.length;
+  const unicos = new Set(data.map(h=>h.pat)).size;
+  let promPerm = '—';
+  if (completados.length > 0) {
+    const totalMin = completados.reduce((a,h) => a + (h.egreso - h.ts)/60000, 0);
+    promPerm = Math.round(totalMin / completados.length) + ' min';
+  }
+
+  document.getElementById('prod-kpis').innerHTML = `
+    <div class="kpi-card kpi-accent"><div class="kpi-label">Total ingresos</div><div class="kpi-value">${totalIng}</div><div class="kpi-sub">en el período</div></div>
+    <div class="kpi-card kpi-green"><div class="kpi-label">Total egresos</div><div class="kpi-value">${totalEgr}</div><div class="kpi-sub">movimientos completados</div></div>
+    <div class="kpi-card kpi-blue"><div class="kpi-label">Vehículos únicos</div><div class="kpi-value">${unicos}</div><div class="kpi-sub">patentes distintas</div></div>
+    <div class="kpi-card kpi-orange"><div class="kpi-label">Prom. permanencia</div><div class="kpi-value">${promPerm}</div><div class="kpi-sub">tiempo medio en planta</div></div>`;
+
+  // Chart 1: ingresos por día
+  const byDay = {};
+  data.forEach(h => { const k = h.ts.toLocaleDateString('es-AR'); byDay[k] = (byDay[k]||0)+1; });
+  const days = Object.keys(byDay).sort((a,b) => { const [da,ma,ya]=a.split('/'), [db2,mb,yb]=b.split('/'); return new Date(ya,ma-1,da)-new Date(yb,mb-1,db2); });
+  destroyChart('chart-ingresos-dia');
+  chartsInstances['chart-ingresos-dia'] = new Chart(document.getElementById('chart-ingresos-dia'), {
+    type:'bar', data:{labels:days.slice(-14), datasets:[{label:'Ingresos', data:days.slice(-14).map(d=>byDay[d]), backgroundColor:'rgba(192,57,43,0.7)', borderColor:'rgba(192,57,43,1)', borderWidth:1, borderRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},ticks:{color:text}},y:{grid:{color:grid},ticks:{color:text,stepSize:1}}}}
+  });
+
+  // Chart 2: permanencia por vehículo
+  const permByPat = {};
+  completados.forEach(h => { if (!permByPat[h.pat]) permByPat[h.pat]=[]; permByPat[h.pat].push((h.egreso-h.ts)/60000); });
+  const pats = Object.keys(permByPat).slice(0,10);
+  const proms = pats.map(p => Math.round(permByPat[p].reduce((a,v)=>a+v,0)/permByPat[p].length));
+  destroyChart('chart-perm-vehiculo');
+  chartsInstances['chart-perm-vehiculo'] = new Chart(document.getElementById('chart-perm-vehiculo'), {
+    type:'bar', data:{labels:pats, datasets:[{label:'Min prom', data:proms, backgroundColor:'rgba(41,128,185,0.7)', borderColor:'rgba(41,128,185,1)', borderWidth:1, borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},ticks:{color:text}},y:{grid:{color:grid},ticks:{color:text}}}}
+  });
+
+  // Chart 3: distribución por lugar
+  const byLugar = {};
+  data.forEach(h => { byLugar[h.lugar]=(byLugar[h.lugar]||0)+1; });
+  const lugNames = Object.keys(byLugar);
+  destroyChart('chart-por-lugar');
+  chartsInstances['chart-por-lugar'] = new Chart(document.getElementById('chart-por-lugar'), {
+    type:'doughnut', data:{labels:lugNames, datasets:[{data:lugNames.map(l=>byLugar[l]), backgroundColor:['rgba(192,57,43,0.8)','rgba(41,128,185,0.8)','rgba(39,174,96,0.8)','rgba(230,126,34,0.8)','rgba(243,156,18,0.8)'], borderWidth:2, borderColor:'transparent'}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:text,padding:12,font:{size:12}}}}}
+  });
+
+  // Chart 4: permanencia por lugar
+  const permByLugar = {};
+  completados.forEach(h => { if (!permByLugar[h.lugar]) permByLugar[h.lugar]=[]; permByLugar[h.lugar].push((h.egreso-h.ts)/60000); });
+  const lugPL = Object.keys(permByLugar);
+  const promsPL = lugPL.map(l => Math.round(permByLugar[l].reduce((a,v)=>a+v,0)/permByLugar[l].length));
+  destroyChart('chart-perm-lugar');
+  chartsInstances['chart-perm-lugar'] = new Chart(document.getElementById('chart-perm-lugar'), {
+    type:'bar', data:{labels:lugPL, datasets:[{label:'Min prom', data:promsPL, backgroundColor:'rgba(39,174,96,0.7)', borderColor:'rgba(39,174,96,1)', borderWidth:1, borderRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},ticks:{color:text}},y:{grid:{color:grid},ticks:{color:text}}}}
+  });
+
+  // Tabla detalle
+  const detalle = {};
+  data.forEach(h => {
+    if (!detalle[h.pat]) detalle[h.pat]={pat:h.pat,tipo:h.tipoVeh,conductor:h.conductor,empresa:h.empresa,lugar:h.lugar,count:0,permTotal:0,permCount:0,lastTs:h.ts};
+    detalle[h.pat].count++;
+    if (h.ts > detalle[h.pat].lastTs) detalle[h.pat].lastTs = h.ts;
+    if (h.egreso) { detalle[h.pat].permTotal += (h.egreso-h.ts)/60000; detalle[h.pat].permCount++; }
+  });
+  const rows = Object.values(detalle).sort((a,b)=>b.count-a.count);
+  document.getElementById('prod-tabla').innerHTML = rows.map(r => `<tr>
+    <td><strong>${r.pat}</strong></td>
+    <td><span class="badge ${r.tipo==='flota'?'badge-blue':'badge-orange'}">${r.tipo}</span></td>
+    <td>${r.conductor||'—'}</td>
+    <td>${r.empresa||'—'}</td>
+    <td>${r.lugar||'—'}</td>
+    <td style="font-variant-numeric:tabular-nums"><strong>${r.count}</strong></td>
+    <td style="font-variant-numeric:tabular-nums">${r.permCount>0?Math.round(r.permTotal/r.permCount):'—'}</td>
+    <td style="font-variant-numeric:tabular-nums">${fmtDate(r.lastTs)}</td>
+  </tr>`).join('');
+}
+
+// ===== CONFIG =====
+function showConfigTab(tab) {
+  document.querySelectorAll('.config-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.config-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('cfg-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function renderConfig() {
+  // Flota
+  document.getElementById('lista-flota').innerHTML = db.flota.map(f => `
+    <div class="list-item">
+      <div class="list-item-main">
+        <div class="list-item-title">${f.pat}</div>
+        <div class="list-item-sub">${f.marca} ${f.modelo} · <span class="badge badge-blue">${f.tipo}</span></div>
+      </div>
+      <div class="list-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editFlota(${f.id})">Editar</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--accent)" onclick="delFlota(${f.id})">Eliminar</button>
+      </div>
+    </div>`).join('') || '<div class="place-empty">No hay vehículos cargados</div>';
+
+  // Lugares
+  document.getElementById('lista-lugares').innerHTML = db.lugares.map(l => `
+    <div class="list-item">
+      <div class="list-item-main">
+        <div class="list-item-title">${l.nombre}</div>
+        <div class="list-item-sub">${l.desc||'—'}</div>
+      </div>
+      <div class="list-actions">
+        <button class="btn btn-ghost btn-sm" style="color:var(--accent)" onclick="delLugar(${l.id})">Eliminar</button>
+      </div>
+    </div>`).join('');
+
+  // Conductores
+  document.getElementById('lista-conductores').innerHTML = db.conductores.map(c => `
+    <div class="list-item">
+      <div class="list-item-main">
+        <div class="list-item-title">${c.nombre}</div>
+        <div class="list-item-sub">${c.dni ? 'DNI: '+c.dni : ''} ${c.empresa ? '· '+c.empresa : ''}</div>
+      </div>
+      <div class="list-actions">
+        <button class="btn btn-ghost btn-sm" style="color:var(--accent)" onclick="delConductor(${c.id})">Eliminar</button>
+      </div>
+    </div>`).join('');
+
+  // Empresas
+  document.getElementById('lista-empresas').innerHTML = db.empresas.map(e => `
+    <div class="list-item">
+      <div class="list-item-main">
+        <div class="list-item-title">${e.nombre}</div>
+        <div class="list-item-sub">${e.cuit ? 'CUIT: '+e.cuit : ''} ${e.rubro ? '· '+e.rubro : ''}</div>
+      </div>
+      <div class="list-actions">
+        <button class="btn btn-ghost btn-sm" style="color:var(--accent)" onclick="delEmpresa(${e.id})">Eliminar</button>
+      </div>
+    </div>`).join('');
+
+  // Guardias
+  document.getElementById('lista-guardias').innerHTML = db.guardias.map(g => `
+    <div class="list-item">
+      <div class="list-item-main"><div class="list-item-title">${g.nombre}</div></div>
+      <div class="list-actions">
+        <button class="btn btn-ghost btn-sm" style="color:var(--accent)" onclick="delGuardia(${g.id})">Eliminar</button>
+      </div>
+    </div>`).join('');
+}
+
+// CRUD Flota
+let editingFlotaId = null;
+function editFlota(id) {
+  const v = db.flota.find(f=>f.id===id); if(!v) return;
+  editingFlotaId = id;
+  document.getElementById('f-pat').value = v.pat;
+  document.getElementById('f-marca').value = v.marca;
+  document.getElementById('f-modelo').value = v.modelo;
+  document.getElementById('f-tipo').value = v.tipo;
+  document.getElementById('modal-flota-title').textContent = 'Editar vehículo';
+  openModal('modal-flota');
+}
+function guardarFlota() {
+  const pat = document.getElementById('f-pat').value.toUpperCase().trim();
+  if (!pat) { toast('Ingresá la patente', 'error'); return; }
+  if (editingFlotaId) {
+    const v = db.flota.find(f=>f.id===editingFlotaId);
+    v.pat=pat; v.marca=document.getElementById('f-marca').value; v.modelo=document.getElementById('f-modelo').value; v.tipo=document.getElementById('f-tipo').value;
+    editingFlotaId=null;
+  } else {
+    db.flota.push({id:db.nextId++, pat, marca:document.getElementById('f-marca').value, modelo:document.getElementById('f-modelo').value, tipo:document.getElementById('f-tipo').value});
+  }
+  ['f-pat','f-marca','f-modelo'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('modal-flota-title').textContent = 'Nuevo vehículo de flota';
+  closeModal('modal-flota'); renderConfig(); toast('Flota actualizada','success');
+}
+function delFlota(id) { db.flota=db.flota.filter(f=>f.id!==id); renderConfig(); toast('Vehículo eliminado','success'); }
+
+// CRUD Lugar
+function guardarLugar() {
+  const n = document.getElementById('l-nombre').value.trim();
+  if (!n) { toast('Ingresá el nombre','error'); return; }
+  db.lugares.push({id:db.nextId++, nombre:n, desc:document.getElementById('l-desc').value});
+  document.getElementById('l-nombre').value=''; document.getElementById('l-desc').value='';
+  closeModal('modal-lugar'); renderConfig(); toast('Lugar agregado','success');
+}
+function delLugar(id) { db.lugares=db.lugares.filter(l=>l.id!==id); renderConfig(); toast('Lugar eliminado','success'); }
+
+// CRUD Conductor
+function guardarConductor() {
+  const n = document.getElementById('c-nombre').value.trim();
+  if (!n) { toast('Ingresá el nombre','error'); return; }
+  db.conductores.push({id:db.nextId++, nombre:n, dni:document.getElementById('c-dni').value, empresa:document.getElementById('c-empresa').value});
+  ['c-nombre','c-dni','c-empresa'].forEach(id=>document.getElementById(id).value='');
+  closeModal('modal-conductor'); renderConfig(); toast('Conductor agregado','success');
+}
+function delConductor(id) { db.conductores=db.conductores.filter(c=>c.id!==id); renderConfig(); toast('Conductor eliminado','success'); }
+
+// CRUD Empresa
+function guardarEmpresa() {
+  const n = document.getElementById('e-nombre').value.trim();
+  if (!n) { toast('Ingresá el nombre','error'); return; }
+  db.empresas.push({id:db.nextId++, nombre:n, cuit:document.getElementById('e-cuit').value, rubro:document.getElementById('e-rubro').value});
+  ['e-nombre','e-cuit','e-rubro'].forEach(id=>document.getElementById(id).value='');
+  closeModal('modal-empresa'); renderConfig(); toast('Empresa agregada','success');
+}
+function delEmpresa(id) { db.empresas=db.empresas.filter(e=>e.id!==id); renderConfig(); toast('Empresa eliminada','success'); }
+
+// CRUD Guardia
+function guardarGuardia() {
+  const n = document.getElementById('g-nombre').value.trim();
+  if (!n) { toast('Ingresá el nombre','error'); return; }
+  db.guardias.push({id:db.nextId++, nombre:n});
+  document.getElementById('g-nombre').value='';
+  closeModal('modal-guardia'); renderConfig(); toast('Guardia agregado','success');
+}
+function delGuardia(id) { db.guardias=db.guardias.filter(g=>g.id!==id); renderConfig(); toast('Guardia eliminado','success'); }
+
+// ===== EXPORT CSV =====
+function exportCSV() {
+  const data = getFilteredData();
+  const rows = [['Patente','Tipo','Conductor','Empresa','Lugar','Fecha Ingreso','Duración (min)','Guardia']];
+  data.forEach(h => rows.push([h.pat,h.tipoVeh,h.conductor,h.empresa,h.lugar,fmtDate(h.ts),h.egreso?Math.round((h.egreso-h.ts)/60000):'En planta',h.guardia]));
+  const csv = rows.map(r => r.map(c => '"'+(c||'').toString().replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'control-acceso.csv'; a.click();
+  toast('CSV exportado','success');
+}
+
+function filtrarHistorial() { toast('Usá Control de Productividad para filtrar el historial completo','success'); }
+
+// Init
+renderDashboard();
+renderIngreso();
+</script>
+</body>
+</html>
